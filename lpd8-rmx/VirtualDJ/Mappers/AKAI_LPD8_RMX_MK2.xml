@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper device="AKAI LPD8 RMX MK2" author="lpd8-rmx" version="800">
+  <!-- PROG 1 - SCENE / ISOLATE / X-PAD / RELEASE -->
+  <map value="P1_KNOB1" action="deck master effect_slider 'Echo' 1 &amp; (param_bigger 2% ? deck master effect_active 'Echo' on : deck master effect_active 'Echo' off)" />
+  <map value="P1_KNOB2" action="deck master effect_slider 'Reverb' 1 &amp; (param_bigger 2% ? deck master effect_active 'Reverb' on : deck master effect_active 'Reverb' off)" />
+  <map value="P1_KNOB3" action="deck master effect_slider 'Flanger' 1 &amp; (param_bigger 2% ? deck master effect_active 'Flanger' on : deck master effect_active 'Flanger' off)" />
+  <map value="P1_KNOB4" action="deck master effect_slider 'Phaser' 1 &amp; (param_bigger 2% ? deck master effect_active 'Phaser' on : deck master effect_active 'Phaser' off)" />
+  <map value="P1_KNOB5" action="deck master effect_slider 'Filter' 1 &amp; (param_bigger 47% ? (param_smaller 53% ? deck master effect_active 'Filter' off : deck master effect_active 'Filter' on) : deck master effect_active 'Filter' on)" />
+  <map value="P1_KNOB6" action="(deck all eq_low)" />
+  <map value="P1_KNOB7" action="(deck all eq_mid)" />
+  <map value="P1_KNOB8" action="(deck all eq_high)" />
+  <map value="P1_PAD1" action="deck active loop_roll 0.125" />
+  <map value="P1_PAD2" action="deck active loop_roll 0.25" />
+  <map value="P1_PAD3" action="deck active loop_roll 0.5" />
+  <map value="P1_PAD4" action="deck active loop_roll 1" />
+  <map value="P1_PAD5" action="deck active effect_active 'Brake'" />
+  <map value="P1_PAD6" action="deck active effect_active 'Backspin'" />
+  <map value="P1_PAD7" action="deck active effect_active 'Echo Out'" />
+  <map value="P1_PAD8" action="deck master effect_active 'Echo' off &amp; deck master effect_active 'Reverb' off &amp; deck master effect_active 'Flanger' off &amp; deck master effect_active 'Phaser' off &amp; deck master effect_active 'Filter' off &amp; deck master effect_active 'Cut' off &amp; deck master effect_active 'Slicer' off" />
+  <!-- PROG 2 - SCENE TIME / HOLD FX -->
+  <map value="P2_KNOB1" action="deck master effect_slider 'Echo' 2" />
+  <map value="P2_KNOB2" action="deck master effect_slider 'Reverb' 2" />
+  <map value="P2_KNOB3" action="deck master effect_slider 'Flanger' 2" />
+  <map value="P2_KNOB4" action="deck master effect_slider 'Phaser' 2" />
+  <map value="P2_KNOB5" action="deck master effect_slider 'Filter' 2" />
+  <map value="P2_KNOB6" action="deck master effect_slider 'Cut' 1" />
+  <map value="P2_KNOB7" action="deck master effect_slider 'Slicer' 1" />
+  <map value="P2_PAD1" action="deck master effect_active 'Echo' while_pressed" />
+  <map value="P2_PAD2" action="deck master effect_active 'Reverb' while_pressed" />
+  <map value="P2_PAD3" action="deck master effect_active 'Flanger' while_pressed" />
+  <map value="P2_PAD4" action="deck master effect_active 'Phaser' while_pressed" />
+  <map value="P2_PAD5" action="deck active loop_roll 0.0625" />
+  <map value="P2_PAD6" action="deck active loop_roll 2" />
+  <map value="P2_PAD7" action="deck master effect_active 'Cut' while_pressed" />
+  <map value="P2_PAD8" action="deck master effect_active 'Slicer' while_pressed" />
+</mapper>

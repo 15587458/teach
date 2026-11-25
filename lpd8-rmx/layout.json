@@ -1,0 +1,58 @@
+{
+  "_comment": "Розкладка AKAI LPD8 у стилі Pioneer RMX-1000. Після змін запусти: python3 generate.py",
+  "device_name": "AKAI LPD8 RMX",
+  "driver_names": {
+    "mk1": "LPD8",
+    "mk2": "LPD8 mk2"
+  },
+  "midi_channel": 1,
+  "isolate": "decks",
+  "programs": [
+    {
+      "name": "PROG 1 - SCENE / ISOLATE / X-PAD / RELEASE",
+      "knobs": [
+        {"cc": 70, "label": "SCENE: ECHO",    "type": "scene",  "effect": "Echo"},
+        {"cc": 71, "label": "SCENE: REVERB",  "type": "scene",  "effect": "Reverb"},
+        {"cc": 72, "label": "SCENE: SPIRAL",  "type": "scene",  "effect": "Flanger"},
+        {"cc": 73, "label": "SCENE: PHASER",  "type": "scene",  "effect": "Phaser"},
+        {"cc": 74, "label": "FILTER (LPF <- 0 -> HPF)", "type": "filter", "effect": "Filter"},
+        {"cc": 75, "label": "ISOLATE LOW",    "type": "isolate", "band": "low"},
+        {"cc": 76, "label": "ISOLATE MID",    "type": "isolate", "band": "mid"},
+        {"cc": 77, "label": "ISOLATE HI",     "type": "isolate", "band": "high"}
+      ],
+      "pads": [
+        {"note": 36, "label": "X-PAD ROLL 1/8", "type": "roll", "beats": "0.125"},
+        {"note": 37, "label": "X-PAD ROLL 1/4", "type": "roll", "beats": "0.25"},
+        {"note": 38, "label": "X-PAD ROLL 1/2", "type": "roll", "beats": "0.5"},
+        {"note": 39, "label": "X-PAD ROLL 1",   "type": "roll", "beats": "1"},
+        {"note": 40, "label": "RELEASE: BRAKE",    "type": "release", "effect": "Brake"},
+        {"note": 41, "label": "RELEASE: BACKSPIN", "type": "release", "effect": "Backspin"},
+        {"note": 42, "label": "RELEASE: ECHO OUT", "type": "release", "effect": "Echo Out"},
+        {"note": 43, "label": "FX OFF (PANIC)",    "type": "panic"}
+      ]
+    },
+    {
+      "name": "PROG 2 - SCENE TIME / HOLD FX",
+      "knobs": [
+        {"cc": 78, "label": "ECHO TIME",      "type": "param", "effect": "Echo",    "slider": 2},
+        {"cc": 79, "label": "REVERB SIZE",    "type": "param", "effect": "Reverb",  "slider": 2},
+        {"cc": 80, "label": "SPIRAL SPEED",   "type": "param", "effect": "Flanger", "slider": 2},
+        {"cc": 81, "label": "PHASER SPEED",   "type": "param", "effect": "Phaser",  "slider": 2},
+        {"cc": 82, "label": "FILTER RESONANCE", "type": "param", "effect": "Filter", "slider": 2},
+        {"cc": 83, "label": "CUT RATE",       "type": "param", "effect": "Cut",     "slider": 1},
+        {"cc": 84, "label": "SLICER RATE",    "type": "param", "effect": "Slicer",  "slider": 1},
+        {"cc": 85, "label": "(вільна)",       "type": "none"}
+      ],
+      "pads": [
+        {"note": 44, "label": "HOLD ECHO",    "type": "hold", "effect": "Echo"},
+        {"note": 45, "label": "HOLD REVERB",  "type": "hold", "effect": "Reverb"},
+        {"note": 46, "label": "HOLD SPIRAL",  "type": "hold", "effect": "Flanger"},
+        {"note": 47, "label": "HOLD PHASER",  "type": "hold", "effect": "Phaser"},
+        {"note": 48, "label": "X-PAD ROLL 1/16", "type": "roll", "beats": "0.0625"},
+        {"note": 49, "label": "X-PAD ROLL 2",    "type": "roll", "beats": "2"},
+        {"note": 50, "label": "HOLD CUT (TRANS)", "type": "hold", "effect": "Cut"},
+        {"note": 51, "label": "HOLD SLICER",      "type": "hold", "effect": "Slicer"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<device name="AKAI LPD8 RMX MK2" author="lpd8-rmx" description="AKAI LPD8 as Pioneer RMX-1000 style FX unit" type="MIDI" decks="1" drivername="LPD8 mk2" version="800">
+  <!-- PROG 1 - SCENE / ISOLATE / X-PAD / RELEASE -->
+  <slider cc="0x46" channel="0" name="P1_KNOB1" />
+  <slider cc="0x47" channel="0" name="P1_KNOB2" />
+  <slider cc="0x48" channel="0" name="P1_KNOB3" />
+  <slider cc="0x49" channel="0" name="P1_KNOB4" />
+  <slider cc="0x4A" channel="0" name="P1_KNOB5" />
+  <slider cc="0x4B" channel="0" name="P1_KNOB6" />
+  <slider cc="0x4C" channel="0" name="P1_KNOB7" />
+  <slider cc="0x4D" channel="0" name="P1_KNOB8" />
+  <button note="0x24" channel="0" name="P1_PAD1" />
+  <button note="0x25" channel="0" name="P1_PAD2" />
+  <button note="0x26" channel="0" name="P1_PAD3" />
+  <button note="0x27" channel="0" name="P1_PAD4" />
+  <button note="0x28" channel="0" name="P1_PAD5" />
+  <button note="0x29" channel="0" name="P1_PAD6" />
+  <button note="0x2A" channel="0" name="P1_PAD7" />
+  <button note="0x2B" channel="0" name="P1_PAD8" />
+  <!-- PROG 2 - SCENE TIME / HOLD FX -->
+  <slider cc="0x4E" channel="0" name="P2_KNOB1" />
+  <slider cc="0x4F" channel="0" name="P2_KNOB2" />
+  <slider cc="0x50" channel="0" name="P2_KNOB3" />
+  <slider cc="0x51" channel="0" name="P2_KNOB4" />
+  <slider cc="0x52" channel="0" name="P2_KNOB5" />
+  <slider cc="0x53" channel="0" name="P2_KNOB6" />
+  <slider cc="0x54" channel="0" name="P2_KNOB7" />
+  <slider cc="0x55" channel="0" name="P2_KNOB8" />
+  <button note="0x2C" channel="0" name="P2_PAD1" />
+  <button note="0x2D" channel="0" name="P2_PAD2" />
+  <button note="0x2E" channel="0" name="P2_PAD3" />
+  <button note="0x2F" channel="0" name="P2_PAD4" />
+  <button note="0x30" channel="0" name="P2_PAD5" />
+  <button note="0x31" channel="0" name="P2_PAD6" />
+  <button note="0x32" channel="0" name="P2_PAD7" />
+  <button note="0x33" channel="0" name="P2_PAD8" />
+</device>
