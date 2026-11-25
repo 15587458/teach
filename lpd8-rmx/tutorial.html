@@ -1,0 +1,307 @@
+<title>LPD8 як RMX-1000</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a gear tutorial for one DJ
+   IDEA the booth itself: black hardware, orange RMX-style FX lights, a printed setup card
+   PICTURE the LPD8 drawn large and live, PROG 1/2 switch, every pad and knob labelled; above it the cable map
+   COLOUR booth black ground, warm white ink, RMX orange for PROG 1, cyan for PROG 2
+   TYPE Archivo Narrow 700 + Inter
+   LAYOUT laptop: title + cable map across the top, steps as numbered rows each with its drawing beside; phone: stacked, drawing under text */
+:root{color-scheme:dark;--bg:#111214;--panel:#1b1d21;--edge:#2c2f35;--ink:#f1eee7;--mute:#a6a39c;--or:#ff6a1a;--cy:#3fd0e0;--body:#26292e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"Archivo Narrow",Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px}
+p{margin:0 0 10px;max-width:62ch}
+.lead{color:var(--mute);font-size:17px;margin-top:12px}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.step{display:grid;gap:24px;padding-block:32px;border-top:1px solid var(--edge);grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.step{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--or);color:#111;font:700 20px "Archivo Narrow",sans-serif;margin-bottom:12px}
+ol{margin:0;padding-left:22px}
+li{margin-bottom:6px}
+code,kbd{font:14px ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;overflow-wrap:anywhere}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:18px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--edge);white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+.p1{color:var(--or);font-weight:600}.p2{color:var(--cy);font-weight:600}
+.warn{border-left:3px solid var(--or);padding:10px 14px;background:var(--panel);border-radius:0 8px 8px 0;margin-top:12px;max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin:14px 0}
+.seg button{font:600 15px Inter,sans-serif;background:transparent;color:var(--ink);border:0;padding:10px 18px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--or);color:#111}
+.seg button.b2[aria-pressed=true]{background:var(--cy)}
+#lpd{min-height:clamp(260px,38vw,420px)}
+#info{min-height:88px;margin-top:14px}
+#info b{font-family:"Archivo Narrow",sans-serif;font-size:22px;display:block}
+.mock{background:#0b0c0d;border:1px solid var(--edge);border-radius:12px;padding:14px;font-size:14px}
+.mock .row{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:7px;flex-wrap:wrap}
+.mock .sel{background:#2a1608;outline:1px solid var(--or)}
+.mock .tag{color:var(--mute)}
+.term{background:#0b0c0d;border:1px solid var(--edge);border-radius:12px;padding:14px 16px;font:14px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+.ok{color:#7ee08f}
+a{color:var(--cy)}
+.src{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pulse{animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{50%{opacity:.35}}
+</style>
+
+<header class="band"><div class="wrap top">
+  <div>
+    <h1>AKAI LPD8 як Pioneer RMX-1000 у VirtualDJ</h1>
+    <p class="lead">П’ять кроків на 10 хвилин: SC Live 4 залишається основним пультом, а LPD8 стає ефект-блоком на мастері. Звук іде через SC Live 4, LPD8 надсилає тільки MIDI.</p>
+  </div>
+  <div class="fig" id="wire" role="img" aria-label="Схема підключення: SC Live 4 і LPD8 по USB до Мака, звук з SC Live 4 на колонки"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+
+<section class="step">
+  <div>
+    <span class="num">1</span>
+    <h2>SC Live 4 у режим комп’ютера</h2>
+    <ol>
+      <li>Підключи SC Live 4 до Мака синім USB-кабелем із комплекту, бажано в порт USB 3.</li>
+      <li>На екрані пульта: свайп униз або <b>Menu</b>, потім <b>Source</b>, потім іконка <b>Computer</b>.</li>
+      <li>Запусти VirtualDJ. Пульт визначиться сам, драйвери на Мак не потрібні.</li>
+      <li>VirtualDJ → Settings → <b>Audio</b>: натисни кнопку з готовим налаштуванням SC Live 4.</li>
+    </ol>
+    <p class="warn">Потрібна ліцензія <b>Pro Infinity</b> або <b>Pro Subscription</b>. Без неї пульт працює лише 10 хвилин після кожного запуску VirtualDJ.</p>
+  </div>
+  <div class="fig" id="sc" style="min-height:260px" role="img" aria-label="Екран SC Live 4: Menu, Source, Computer"></div>
+</section>
+
+<section class="step">
+  <div>
+    <span class="num">2</span>
+    <h2>Програми в LPD8 Editor</h2>
+    <ol>
+      <li>Зареєструй LPD8 на akaipro.com і завантаж <b>LPD8 Editor</b>.</li>
+      <li><b>Закрий VirtualDJ</b>, бо він перехоплює MIDI і запис не пройде.</li>
+      <li>Натисни <b>Get</b> для програми 1. Впиши ноти й CC з таблиці, режим педів <b>Momentary</b>, канал 1.</li>
+      <li>Натисни <b>Send</b> для програми 1. Потім так само заповни й відправ програму 2.</li>
+      <li>На самому LPD8 програми перемикаються так: <kbd>PROG SELECT</kbd> + пед 1 або <kbd>PROG SELECT</kbd> + пед 2.</li>
+    </ol>
+    <p class="warn">Якщо в LPD8 вже є твої програми, перед заміною збережи їх через <b>File → Save</b>.</p>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th></th><th class="p1">PROG 1</th><th class="p2">PROG 2</th></tr></thead>
+      <tbody>
+        <tr><td>MIDI-канал</td><td>1</td><td>1</td></tr>
+        <tr><td>Пед 1 … 8 (NT)</td><td>36 … 43</td><td>44 … 51</td></tr>
+        <tr><td>Ручка 1 … 8 (CC)</td><td>70 … 77</td><td>78 … 85</td></tr>
+        <tr><td>Режим педів</td><td>Momentary</td><td>Momentary</td></tr>
+        <tr><td>Режим LPD8</td><td colspan="2">PAD (не CC і не PROG CHNG)</td></tr>
+      </tbody>
+    </table>
+    <p class="src" style="margin-top:10px">Педи 1–4 це нижній ряд зліва направо, 5–8 верхній. Ноти й CC йдуть підряд: пед 2 це 37, ручка 2 це 71.</p>
+  </div>
+</section>
+
+<section class="step">
+  <div>
+    <span class="num">3</span>
+    <h2>Встанови мапінг</h2>
+    <ol>
+      <li>Закрий VirtualDJ.</li>
+      <li>У папці <code>lpd8-rmx</code> двічі клацни <code>install.command</code>.</li>
+      <li>Якщо macOS каже, що файл не можна відкрити: правий клік → <b>Відкрити</b> → <b>Відкрити</b>.</li>
+    </ol>
+    <p>Скрипт копіює файли в <code>~/Library/Application Support/VirtualDJ</code>, а наявні файли з такими самими назвами зберігає як <code>.bak</code>.</p>
+  </div>
+  <div class="term" aria-label="Що показує Термінал">$ ./install.command
+<span class="ok">✅ Встановлено в: ~/Library/Application Support/VirtualDJ</span>
+
+Підключені MIDI-пристрої:
+  • LPD8 mk2
+  • SC LIVE 4
+
+Далі: VirtualDJ → Settings → CONTROLLERS</div>
+</section>
+
+<section class="step">
+  <div>
+    <span class="num">4</span>
+    <h2>Вибери мапінг у VirtualDJ</h2>
+    <ol>
+      <li>Відкрий VirtualDJ → <b>Settings</b> → <b>Controllers</b>.</li>
+      <li>У списку мають бути обидва пристрої. SC LIVE 4 залиш на стандартному мапінгу.</li>
+      <li>Клацни на LPD8 і в меню мапінгів вибери <b>AKAI LPD8 RMX MK2</b> (або MK1 для старої моделі).</li>
+      <li>Натисни будь-який пед: VirtualDJ покаже назву, наприклад <code>P1_PAD1</code>. Значить, усе працює.</li>
+    </ol>
+    <p class="warn">Мапінг не з’являється? Відкрий <b>Audio MIDI Setup → Window → Show MIDI Studio</b>, подивись точну назву LPD8 і впиши її в <code>layout.json</code> → <code>driver_names</code>. Потім запусти <code>python3 generate.py</code> і ще раз <code>install.command</code>.</p>
+  </div>
+  <div class="mock" aria-label="Схематичний вигляд вкладки Controllers">
+    <div class="row"><span>SC LIVE 4</span><span class="tag">Factory default</span></div>
+    <div class="row sel"><span>LPD8 mk2</span><span style="color:var(--or)">AKAI LPD8 RMX MK2 ▾</span></div>
+    <div class="row"><span class="tag">Останнє натискання</span><span class="pulse">P1_PAD1 → deck active loop_roll 0.125</span></div>
+  </div>
+</section>
+
+<section class="step" style="grid-template-columns:minmax(0,1fr)">
+  <div>
+    <span class="num">5</span>
+    <h2>Грай: що робить кожна кнопка</h2>
+    <p>Перемикай програму і торкайся педів чи ручок на малюнку, щоб побачити, що вони роблять.</p>
+    <div class="seg" role="group" aria-label="Програма LPD8">
+      <button id="b1" aria-pressed="true">PROG 1 · основна</button>
+      <button id="b2" class="b2" aria-pressed="false">PROG 2 · параметри</button>
+    </div>
+  </div>
+  <div class="fig" id="lpd" role="img" aria-label="AKAI LPD8 з підписами кожної ручки та педа"></div>
+  <div id="info" aria-live="polite"></div>
+  <p class="warn">K6–K8 (Isolate) крутять EQ на всіх деках. Коли потім рушиш EQ на SC Live 4, значення стрибне до положення ручки на пульті. Вимкнути можна в <code>layout.json</code>: <code>"isolate": "off"</code>.</p>
+</section>
+
+<p class="src">Джерела: <a href="https://virtualdj.com/manuals/hardware/denon/sclive4/setup.html">VirtualDJ: SC Live 4 setup</a> · <a href="https://cdn.inmusicbrands.com/akai/LPD8/LPD8-EditorUserGuide-v1.0.pdf_062c35bed20bc085907692f4539a918c.pdf">LPD8 Editor User Guide (PDF)</a> · <a href="https://support.akaipro.com/en/support/solutions/articles/69000867341-lpd8-mkii-how-to-program-pads-in-a-daw-or-plugin">Akai: як програмувати педи LPD8 MKII</a></p>
+</div></main>
+
+<script>
+{
+const P = [
+  {c:'var(--or)', knobs:[
+    ['ECHO','Scene FX: Echo','На нулі вимкнено. Почни крутити, і ефект увімкнеться; що далі ручка, то він глибший.'],
+    ['REVERB','Scene FX: Reverb','Реверб на мастері, на нулі вимкнений.'],
+    ['SPIRAL','Scene FX: Spiral','Flanger у ролі RMX Spiral.'],
+    ['PHASER','Scene FX: Phaser','Фейзер на мастері.'],
+    ['FILTER','Filter','Ліворуч LPF, по центру вимкнено, праворуч HPF.'],
+    ['LOW','Isolate Low','EQ низів на всіх деках.'],
+    ['MID','Isolate Mid','EQ середніх на всіх деках.'],
+    ['HI','Isolate High','EQ верхів на всіх деках.']],
+   pads:[
+    ['ROLL 1/8','X-PAD Beat Roll 1/8','Тримай пед, і активна дека крутить луп 1/8. Відпустиш, і трек іде далі з правильного місця.'],
+    ['ROLL 1/4','X-PAD Beat Roll 1/4','Луп-рол у 1/4 біта, поки тримаєш.'],
+    ['ROLL 1/2','X-PAD Beat Roll 1/2','Луп-рол у пів біта, поки тримаєш.'],
+    ['ROLL 1','X-PAD Beat Roll 1','Луп-рол в 1 біт, поки тримаєш.'],
+    ['BRAKE','Release FX: Brake','Вінілове гальмо на активній деці. Добре, щоб закінчити трек.'],
+    ['BACKSPIN','Release FX: Backspin','Бекспін на активній деці.'],
+    ['ECHO OUT','Release FX: Echo Out','Трек іде в луну й зупиняється.'],
+    ['FX OFF','FX OFF (panic)','Одним натисканням вимикає всі ефекти на мастері.']]},
+  {c:'var(--cy)', knobs:[
+    ['ECHO T','Echo Time','Довжина повтору луни.'],
+    ['REV SIZE','Reverb Size','Розмір «залу» реверба.'],
+    ['SPIR SPD','Spiral Speed','Швидкість флендера.'],
+    ['PHS SPD','Phaser Speed','Швидкість фейзера.'],
+    ['RESO','Filter Resonance','Резонанс фільтра K5 з PROG 1.'],
+    ['CUT','Cut Rate','Швидкість ефекту Cut (пед 7).'],
+    ['SLICER','Slicer Rate','Швидкість Slicer (пед 8).'],
+    ['—','Вільна','Можна призначити будь-що в layout.json.']],
+   pads:[
+    ['ECHO','Hold Echo','Луна звучить, поки тримаєш.'],
+    ['REVERB','Hold Reverb','Реверб звучить, поки тримаєш.'],
+    ['SPIRAL','Hold Spiral','Флендер, поки тримаєш.'],
+    ['PHASER','Hold Phaser','Фейзер, поки тримаєш.'],
+    ['ROLL 1/16','Beat Roll 1/16','Дуже короткий рол, ефект «бурчання».'],
+    ['ROLL 2','Beat Roll 2','Довгий рол у 2 біти.'],
+    ['CUT','Hold Cut (Trans)','Ритмічно ріже звук, поки тримаєш.'],
+    ['SLICER','Hold Slicer','Нарізає й переставляє шматки біта, поки тримаєш.']]}
+];
+let prog = 0, sel = ['pad',0];
+const lpd = document.getElementById('lpd'), info = document.getElementById('info');
+
+function drawLPD(){
+  const W = lpd.clientWidth, H = lpd.clientHeight, p = P[prog];
+  const bw = Math.min(W, H*2.6), bh = bw/2.6, x0 = (W-bw)/2, y0 = (H-bh)/2;
+  const pad = bw*0.034, cell = (bw - pad*2)/8;
+  let s = `<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="${bw*.02}" fill="#1f2125" stroke="#34373d"/>`;
+  s += `<rect x="${x0}" y="${y0}" width="${bw}" height="${bh*.06}" rx="${bw*.02}" fill="#2a2d33"/>`;
+  const small = W < 560, fs = small ? 10 : 13;
+  // knobs: top strip, 8 in a row
+  const kr = Math.min(cell*.27, bh*.1), ky = y0 + bh*.24;
+  p.knobs.forEach((k,i)=>{
+    const cx = x0 + pad + cell*(i+.5), on = sel[0]==='knob' && sel[1]===i;
+    s += `<g class="ctl" data-t="knob" data-i="${i}" style="cursor:pointer">
+      <circle cx="${cx}" cy="${ky}" r="${kr*1.5}" fill="transparent"/>
+      <circle cx="${cx}" cy="${ky}" r="${kr}" fill="#0e0f11" stroke="${on?p.c:'#4a4e56'}" stroke-width="${on?3:1.5}"/>
+      <line x1="${cx}" y1="${ky}" x2="${cx+kr*.6}" y2="${ky-kr*.6}" stroke="${p.c}" stroke-width="2.5" stroke-linecap="round"/>
+      <text x="${cx}" y="${ky+kr+fs+4}" text-anchor="middle" font-size="${fs}" fill="${on?p.c:'#d8d5ce'}">${small?'K'+(i+1):k[0]}</text></g>`;
+  });
+  // pads: 2 rows of 4 (top = 5-8, bottom = 1-4), right part
+  const gx = x0 + bw*.05, gw = bw*.9, py = y0 + bh*.46, ph = bh*.48, gap = gw*.02;
+  const pw = (gw - gap*3)/4, pr = (ph - gap)/2;
+  p.pads.forEach((d,i)=>{
+    const col = i%4, row = i<4 ? 1 : 0, x = gx + col*(pw+gap), y = py + row*(pr+gap), on = sel[0]==='pad' && sel[1]===i;
+    s += `<g class="ctl" data-t="pad" data-i="${i}" style="cursor:pointer">
+      <rect x="${x}" y="${y}" width="${pw}" height="${pr}" rx="6" fill="${on?p.c:'#2d3036'}" stroke="${p.c}" stroke-opacity="${on?1:.45}" stroke-width="1.5"/>
+      <text x="${x+pw/2}" y="${y+pr/2+fs*.35}" text-anchor="middle" font-size="${fs+1}" font-weight="600" fill="${on?'#111':'#f1eee7'}" style="stroke:${on?p.c:'#2d3036'}">${d[0]}</text>
+      <text x="${x+8}" y="${y+fs+4}" font-size="${fs-1}" fill="${on?'#111':'#8d8a84'}" style="stroke:none">${i+1}</text></g>`;
+  });
+  s += `<text x="${x0+bw-12}" y="${y0+bh*.045}" text-anchor="end" font-size="${fs}" fill="${p.c}" style="stroke:none">PROG ${prog+1}</text>`;
+  lpd.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+  lpd.querySelectorAll('.ctl').forEach(g=>g.addEventListener('click',()=>{sel=[g.dataset.t,+g.dataset.i];show();}));
+}
+function show(){
+  const p = P[prog], d = (sel[0]==='pad'?p.pads:p.knobs)[sel[1]];
+  const name = (sel[0]==='pad'?'Пед ':'Ручка K')+(sel[1]+1);
+  info.innerHTML = `<b style="color:${p.c}">${name} · ${d[1]}</b>${d[2]}`;
+  drawLPD();
+}
+function setProg(n){prog=n;document.getElementById('b1').setAttribute('aria-pressed',n===0);document.getElementById('b2').setAttribute('aria-pressed',n===1);show();}
+document.getElementById('b1').onclick=()=>setProg(0);
+document.getElementById('b2').onclick=()=>setProg(1);
+
+const wire = document.getElementById('wire');
+function drawWire(){
+  const W = wire.clientWidth, H = wire.clientHeight, sm = W < 520, fs = sm?12:14;
+  const mx = W/2, my = H*.3, lw = W*.24, lh = lw*.62;
+  const sc = {x:W*.03, y:H*.6, w:W*.42, h:H*.3}, lp = {x:W*.62, y:H*.66, w:W*.34, h:H*.17};
+  let s = '';
+  // cables
+  s += `<path d="M${mx-lw*.3} ${my+lh*.55} C ${mx-lw*.3} ${sc.y-20}, ${sc.x+sc.w*.6} ${sc.y-40}, ${sc.x+sc.w*.6} ${sc.y}" fill="none" stroke="var(--or)" stroke-width="3"/>`;
+  s += `<path d="M${mx+lw*.3} ${my+lh*.55} C ${mx+lw*.3} ${lp.y-30}, ${lp.x+lp.w*.5} ${lp.y-40}, ${lp.x+lp.w*.5} ${lp.y}" fill="none" stroke="var(--cy)" stroke-width="3"/>`;
+  // speakers
+  [W*.06, W*.2].forEach((x,i)=>{s+=`<rect x="${x}" y="${H*.06}" width="${W*.08}" height="${H*.3}" rx="5" fill="#1f2125" stroke="#3a3d44"/><circle cx="${x+W*.04}" cy="${H*.15}" r="${W*.022}" fill="#0b0c0d"/><circle cx="${x+W*.04}" cy="${H*.27}" r="${W*.03}" fill="#0b0c0d"/>`});
+  s += `<path d="M${sc.x+sc.w*.15} ${sc.y} L ${W*.1} ${H*.36}" stroke="#8d8a84" stroke-width="2" stroke-dasharray="5 5" fill="none"/>`;
+  // mac
+  s += `<rect x="${mx-lw/2}" y="${my-lh/2}" width="${lw}" height="${lh}" rx="6" fill="#26292e" stroke="#4a4e56"/><rect x="${mx-lw/2+5}" y="${my-lh/2+5}" width="${lw-10}" height="${lh-10}" rx="3" fill="#0b0c0d"/><path d="M${mx-lw*.62} ${my+lh/2} h ${lw*1.24} l -${lw*.06} ${lh*.1} h -${lw*1.12} z" fill="#3a3d44"/>`;
+  s += `<text x="${mx}" y="${my+5}" text-anchor="middle" font-size="${fs}" fill="#f1eee7">VirtualDJ</text>`;
+  // SC Live 4
+  s += `<rect x="${sc.x}" y="${sc.y}" width="${sc.w}" height="${sc.h}" rx="8" fill="#1f2125" stroke="var(--or)" stroke-opacity=".6"/>`;
+  [.2,.8].forEach(f=>{s+=`<circle cx="${sc.x+sc.w*f}" cy="${sc.y+sc.h*.55}" r="${Math.min(sc.h*.32,sc.w*.15)}" fill="#0b0c0d" stroke="#4a4e56"/>`});
+  s += `<rect x="${sc.x+sc.w*.38}" y="${sc.y+sc.h*.15}" width="${sc.w*.24}" height="${sc.h*.4}" rx="3" fill="#0b0c0d" stroke="#4a4e56"/>`;
+  // LPD8
+  s += `<rect x="${lp.x}" y="${lp.y}" width="${lp.w}" height="${lp.h}" rx="5" fill="#1f2125" stroke="var(--cy)" stroke-opacity=".6"/>`;
+  for(let i=0;i<4;i++) s+=`<rect x="${lp.x+lp.w*(.06+i*.235)}" y="${lp.y+lp.h*.4}" width="${lp.w*.2}" height="${lp.h*.45}" rx="3" fill="#3a2a20"/>`;
+  // labels
+  s += `<text x="${sc.x+sc.w/2}" y="${sc.y+sc.h+fs+6}" text-anchor="middle" font-size="${fs}" fill="#f1eee7">SC Live 4 · пульт + звук</text>`;
+  s += `<text x="${lp.x+lp.w/2}" y="${lp.y+lp.h+fs+6}" text-anchor="middle" font-size="${fs}" fill="#f1eee7">LPD8 · тільки MIDI</text>`;
+  s += `<text x="${mx+lw/2+8}" y="${my-lh/2+fs}" font-size="${fs-1}" fill="#a6a39c">USB × 2</text>`;
+  s += `<text x="${W*.32}" y="${H*.24}" font-size="${fs-1}" fill="#a6a39c">${sm?'звук':'звук на колонки'}</text>`;
+  wire.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+
+const sc = document.getElementById('sc');
+function drawSC(){
+  const W = sc.clientWidth, H = sc.clientHeight, fs = W<480?12:14;
+  const sw = Math.min(W*.92, H*1.6), sh = sw*.6, x = (W-sw)/2, y = (H-sh)/2;
+  let s = `<rect x="${x-10}" y="${y-10}" width="${sw+20}" height="${sh+20}" rx="12" fill="#1f2125" stroke="#3a3d44"/><rect x="${x}" y="${y}" width="${sw}" height="${sh}" rx="5" fill="#0b0c0d"/>`;
+  s += `<text x="${x+16}" y="${y+fs+12}" font-size="${fs}" fill="#a6a39c" style="stroke:none">Menu ›  Source</text>`;
+  const items = [['Engine','#4a4e56'],['USB','#4a4e56'],['Computer','var(--or)']];
+  const iw = (sw-64)/3;
+  items.forEach((it,i)=>{
+    const ix = x+16+i*(iw+16), iy = y+sh*.32, ih = sh*.48, on = i===2;
+    s += `<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="8" fill="${on?'#2a1608':'#16181b'}" stroke="${it[1]}" stroke-width="${on?2.5:1}"/>`;
+    s += `<rect x="${ix+iw*.3}" y="${iy+ih*.2}" width="${iw*.4}" height="${ih*.3}" rx="2" fill="none" stroke="${it[1]}" stroke-width="2"/>`;
+    s += `<text x="${ix+iw/2}" y="${iy+ih*.8}" text-anchor="middle" font-size="${fs}" fill="${on?'#ffb68a':'#a6a39c'}" style="stroke:none">${it[0]}</text>`;
+  });
+  s += `<circle class="pulse" cx="${x+16+2*(iw+16)+iw*.85}" cy="${y+sh*.38}" r="9" fill="var(--or)"/>`;
+  sc.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+}
+
+const ro = new ResizeObserver(()=>{drawWire();drawSC();drawLPD();});
+[wire,sc,lpd].forEach(el=>ro.observe(el));
+show();
+}
+</script>
