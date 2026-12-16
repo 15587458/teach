@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canon LBP6030B на Raspberry Pi</title>
+<meta name="claude:search" content="Покрокова шпаргалка з командами для встановлення драйвера Canon UFRII LT на Raspberry Pi та друку на лазерному принтері LBP6030B через CUPS. Кожен крок має пояснення і кнопку Копіювати. Схоже на інструкцію з налаштування принтера в Linux.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5a6168,#9aa7a9);--teal:light-dark(#0b5d63,#5fc3c9);--rule:light-dark(#dde1e4,#24312f);--code:light-dark(#f2f6f6,#121d1f);--warn:light-dark(#8a4b00,#f0b45c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--teal);color:light-dark(#fff,#0d1416)}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+header .wrap{padding-block:36px 30px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 12px}
+header p{margin:0;max-width:62ch;font-size:17px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;font-size:14px}
+.facts b{display:block;font-size:18px}
+main .wrap{padding-block:28px 60px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:22px 0;border-top:1px solid var(--rule)}
+.n{width:40px;height:40px;border-radius:50%;border:2px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600}
+h2{font-size:19px;margin:6px 0 6px;line-height:1.3}
+.step p{margin:0 0 10px;color:var(--mute);max-width:68ch}
+.cmd{position:relative;margin:10px 0}
+pre{overflow-x:auto;margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:14px 96px 14px 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
+button{position:absolute;top:6px;right:6px;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--teal);color:light-dark(#fff,#0d1416);font:600 14px Inter,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.note{border-left:3px solid var(--warn);padding:4px 0 4px 12px;margin:10px 0;color:var(--ink)}
+code{font:14px "JetBrains Mono",monospace;background:var(--code);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule);padding-top:18px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Canon LBP6030B на Raspberry Pi</h1>
+<p>Принтер уже доданий у систему під назвою <b>LBP6030-6040-6018L</b>. Залишилося поставити драйвер Canon і друкувати саме на цю назву. Команди виконуйте по черзі <b>в одному вікні термінала на Raspberry Pi</b>.</p>
+<div class="facts">
+<span>Назва принтера<b>LBP6030-6040-6018L</b></span>
+<span>Драйвер<b>UFRII LT V5.10, ARM64</b></span>
+<span>Підключення<b>USB</b></span>
+</div>
+</div></header>
+<main><div class="wrap" id="steps"></div>
+<div class="wrap"><footer>Помилка «The printer or class does not exist» виникала тому, що команда друкувала на назву <code>LBP6030B</code>, якої в системі немає. Червоні рядки <code>hpfax … .hplip</code> у журналі видають драйвери HP, на Canon вони не впливають.</footer></div>
+</main>
+<script>
+{
+const S=[
+["Повернути стандартні права на папку CUPS","Раніше власника папки змінили на lp:lp. Повертаємо, як було в системі.",
+["sudo chown root:lp /var/spool/cups/tmp && sudo chmod 1770 /var/spool/cups/tmp"]],
+["Перевірити, чи стоїть драйвер Canon","Якщо перший рядок виводу порожній, драйвер не встановлено, і потрібен крок 3. Другий рядок показує, який драйвер зараз прив'язаний до принтера.",
+["dpkg -l | grep -i cnrdrv; grep -i nickname /etc/cups/ppd/LBP6030-6040-6018L.ppd"]],
+["Встановити драйвер Canon для ARM64","Пакет уже лежить у розпакованому архіві в папці ~/canon.",
+["sudo apt install -y ~/canon/linux-UFRIILT-drv-v510-m17n/ARM64/Debian/*_arm64.deb && sudo systemctl restart cups"]],
+["Знайти драйвер Canon у списку CUPS","Має з'явитися рядок зі словом Canon і 6030. Драйвери HP CM6030 не підходять.",
+["lpinfo -m | grep -i canon"],
+"Якщо команда нічого не вивела, зупиніться й надішліть фото екрана."],
+["Прив'язати драйвер Canon до принтера","Команда сама візьме драйвер Canon з попереднього кроку і зробить принтер основним. Після «PPD:» має бути назва файлу.",
+["PPD=\"$(lpinfo -m | grep -i canon | grep 6030 | head -n1 | cut -d' ' -f1)\"; echo \"PPD: $PPD\"",
+"sudo lpadmin -p LBP6030-6040-6018L -m \"${PPD:?драйвер Canon не знайдено}\" -E && sudo lpadmin -d LBP6030-6040-6018L"]],
+["Надрукувати тестову сторінку","Друкуємо на правильну назву принтера.",
+["lp -d LBP6030-6040-6018L /etc/os-release"]],
+["Якщо сторінка не вийшла","Надішліть фото виводу цих двох команд.",
+["lpstat -t","sudo journalctl -u cups -n 50 --no-pager"]]
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el=document.getElementById('steps');
+el.innerHTML=S.map(([t,d,c,w],i)=>`<section class="step"><div class="n">${i+1}</div><div><h2>${esc(t)}</h2><p>${esc(d)}</p>${c.map(x=>`<div class="cmd"><pre>${esc(x)}</pre><button type="button">Копіювати</button></div>`).join('')}${w?`<p class="note">${esc(w)}</p>`:''}</div></section>`).join('');
+el.addEventListener('click',async e=>{
+const b=e.target.closest('button');if(!b)return;
+const t=b.previousElementSibling.textContent;
+try{await navigator.clipboard.writeText(t);b.textContent='Скопійовано'}catch(_){const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Виділено, Ctrl+C'}
+setTimeout(()=>b.textContent='Копіювати',1800);
+});
+}
+</script>
+</body>
+</html>
