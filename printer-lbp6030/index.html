@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canon LBP6030B на Raspberry Pi</title>
-<meta name="claude:search" content="Покрокова шпаргалка з командами для встановлення драйвера Canon UFRII LT на Raspberry Pi та друку на лазерному принтері LBP6030B через CUPS. Кожен крок має пояснення і кнопку Копіювати. Схоже на інструкцію з налаштування принтера в Linux.">
+<meta name="claude:search" content="Покрокова шпаргалка для встановлення драйвера Canon UFRII LT ARM64 на 32-бітну Raspberry Pi OS і друку на лазерному принтері LBP6030B через CUPS. Містить скрипт установки з обгортками для 64-бітних фільтрів і кнопки Копіювати. Схоже на інструкцію з налаштування принтера в Linux.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +25,7 @@ main .wrap{padding-block:28px 60px}
 h2{font-size:19px;margin:6px 0 6px;line-height:1.3}
 .step p{margin:0 0 10px;color:var(--mute);max-width:68ch}
 .cmd{position:relative;margin:10px 0}
-pre{overflow-x:auto;margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:14px 96px 14px 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
+pre{overflow-x:auto;max-height:340px;margin:0;background:var(--code);border:1px solid var(--rule);border-radius:8px;padding:14px 96px 14px 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
 button{position:absolute;top:6px;right:6px;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:var(--teal);color:light-dark(#fff,#0d1416);font:600 14px Inter,sans-serif;cursor:pointer}
 button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 .note{border-left:3px solid var(--warn);padding:4px 0 4px 12px;margin:10px 0;color:var(--ink)}
@@ -36,35 +36,229 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule);padding
 <body>
 <header><div class="wrap">
 <h1>Canon LBP6030B на Raspberry Pi</h1>
-<p>Принтер уже доданий у систему під назвою <b>LBP6030-6040-6018L</b>. Залишилося поставити драйвер Canon і друкувати саме на цю назву. Команди виконуйте по черзі <b>в одному вікні термінала на Raspberry Pi</b>.</p>
+<p>На Pi стоїть 32-бітна система, а драйвер Canon є лише для ARM64. Скрипт нижче запускає 64-бітний драйвер поруч із 32-бітним CUPS: ядро Pi 4 це вміє. Команди виконуйте по черзі <b>в одному вікні термінала на Raspberry Pi</b>.</p>
 <div class="facts">
 <span>Назва принтера<b>LBP6030-6040-6018L</b></span>
-<span>Драйвер<b>UFRII LT V5.10, ARM64</b></span>
+<span>Система<b>Raspbian 12, 32-біт, ядро aarch64</b></span><span>Драйвер<b>UFRII LT V5.10, ARM64</b></span>
 <span>Підключення<b>USB</b></span>
 </div>
 </div></header>
 <main><div class="wrap" id="steps"></div>
-<div class="wrap"><footer>Помилка «The printer or class does not exist» виникала тому, що команда друкувала на назву <code>LBP6030B</code>, якої в системі немає. Червоні рядки <code>hpfax … .hplip</code> у журналі видають драйвери HP, на Canon вони не впливають.</footer></div>
+<pre id="script" hidden>cat &gt; ~/canon-ufr2lt-armhf.sh &lt;&lt;&#x27;CANON_SCRIPT_END&#x27;
+#!/bin/bash
+# Canon UFRII LT (LBP6030/6030B/6030w) на 32-бітній Raspberry Pi OS (armhf) з 64-бітним ядром.
+#
+# Canon випускає драйвер лише для ARM64. Ядро Pi 3/4/5 запускає ARM64-програми напряму,
+# тож скрипт:
+#   1) створює в /opt/canon-arm64 мінімальну 64-бітну Debian bookworm (лише бібліотеки);
+#   2) ставить туди пакет Canon разом з його залежностями;
+#   3) копіює PPD і файли даних Canon у звичайну систему, щоб їх бачив 32-бітний CUPS;
+#   4) замінює програми Canon у системі на маленькі обгортки, які запускають
+#      64-бітну програму з 64-бітними бібліотеками з /opt/canon-arm64;
+#   5) додає принтер у CUPS з драйвером Canon.
+#
+# Запуск:     sudo bash canon-ufr2lt-armhf.sh [шлях до *_arm64.deb]
+# Видалення:  sudo bash canon-ufr2lt-armhf.sh --uninstall
+set -euo pipefail
+
+ROOT=/opt/canon-arm64
+LIST=&quot;$ROOT/.host-files&quot;
+SUITE=bookworm
+MIRROR=http://deb.debian.org/debian
+
+say() { printf &#x27;\n==&gt; %s\n&#x27; &quot;$*&quot;; }
+die() { printf &#x27;\nПОМИЛКА: %s\n&#x27; &quot;$*&quot; &gt;&amp;2; exit 1; }
+
+[ &quot;$(id -u)&quot; -eq 0 ] || die &quot;запустіть через sudo: sudo bash $0&quot;
+
+# ---------- видалення ----------
+if [ &quot;${1:-}&quot; = &quot;--uninstall&quot; ]; then
+	say &quot;Видаляю файли Canon із системи&quot;
+	if [ -f &quot;$LIST&quot; ]; then
+		while IFS= read -r f; do
+			if [ -f &quot;$f&quot; ] || [ -L &quot;$f&quot; ]; then rm -f -- &quot;$f&quot;; fi
+		done &lt; &quot;$LIST&quot;
+	fi
+	say &quot;Видаляю $ROOT&quot;
+	for m in dev/pts dev proc sys; do umount &quot;$ROOT/$m&quot; 2&gt;/dev/null || true; done
+	rm -rf --one-file-system -- &quot;$ROOT&quot;
+	systemctl restart cups || true
+	echo &quot;Готово. Принтер у CUPS залишився; видалити його: sudo lpadmin -x НАЗВА&quot;
+	exit 0
+fi
+
+# ---------- перевірки ----------
+[ &quot;$(uname -m)&quot; = aarch64 ] || die &quot;ядро не 64-бітне (uname -m = $(uname -m)). Потрібна Pi 3/4/5 з 64-бітним ядром.&quot;
+HOSTARCH=&quot;$(dpkg --print-architecture)&quot;
+[ &quot;$HOSTARCH&quot; = armhf ] || echo &quot;Увага: система $HOSTARCH, а не armhf. Якщо це arm64, просто встановіть .deb через apt.&quot;
+
+USER_HOME=&quot;$(getent passwd &quot;${SUDO_USER:-root}&quot; | cut -d: -f6)&quot;
+DEB=&quot;${1:-}&quot;
+if [ -z &quot;$DEB&quot; ]; then
+	DEB=&quot;$(find &quot;$USER_HOME&quot; -path &#x27;*ARM64*&#x27; -name &#x27;cnrdrvcups-ufr2lt*_arm64.deb&#x27; 2&gt;/dev/null | head -n1 || true)&quot;
+fi
+if [ -z &quot;$DEB&quot; ]; then
+	TGZ=&quot;$(find &quot;$USER_HOME&quot; -name &#x27;linux-UFRIILT-drv-v5*.tar.gz&#x27; 2&gt;/dev/null | head -n1 || true)&quot;
+	[ -n &quot;$TGZ&quot; ] || die &quot;не знайдено ні *_arm64.deb, ні архіву linux-UFRIILT-drv-v5*.tar.gz у $USER_HOME&quot;
+	mkdir -p &quot;$USER_HOME/canon&quot; &amp;&amp; tar -xzf &quot;$TGZ&quot; -C &quot;$USER_HOME/canon&quot;
+	DEB=&quot;$(find &quot;$USER_HOME/canon&quot; -path &#x27;*ARM64*&#x27; -name &#x27;*_arm64.deb&#x27; | head -n1 || true)&quot;
+fi
+[ -f &quot;$DEB&quot; ] || die &quot;пакет ARM64 не знайдено&quot;
+DEB=&quot;$(readlink -f &quot;$DEB&quot;)&quot;
+say &quot;Пакет Canon: $DEB&quot;
+
+# ---------- інструменти ----------
+say &quot;Встановлюю cups, mmdebstrap і ключі Debian&quot;
+apt-get update
+apt-get install -y cups mmdebstrap debian-archive-keyring
+
+# ---------- 64-бітне середовище ----------
+cleanup() { for m in dev/pts dev proc sys; do umount &quot;$ROOT/$m&quot; 2&gt;/dev/null || true; done; }
+trap cleanup EXIT
+
+if [ ! -x &quot;$ROOT/usr/bin/apt-get&quot; ]; then
+	say &quot;Створюю 64-бітне середовище в $ROOT (завантаження ~100 МБ, кілька хвилин)&quot;
+	rm -rf --one-file-system -- &quot;$ROOT&quot;
+	mmdebstrap --arch=arm64 --variant=apt \
+		--keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
+		--include=ca-certificates,libcups2,libcupsimage2,libjbig0 \
+		&quot;$SUITE&quot; &quot;$ROOT&quot; &quot;$MIRROR&quot;
+fi
+
+chmod 755 &quot;$ROOT&quot;
+mount --bind /proc &quot;$ROOT/proc&quot;
+mount --bind /sys &quot;$ROOT/sys&quot;
+mount --bind /dev &quot;$ROOT/dev&quot;
+mount --bind /dev/pts &quot;$ROOT/dev/pts&quot;
+cp -L /etc/resolv.conf &quot;$ROOT/etc/resolv.conf&quot;
+
+say &quot;Ставлю пакет Canon у 64-бітне середовище&quot;
+cp &quot;$DEB&quot; &quot;$ROOT/tmp/canon.deb&quot;
+# Спершу без графічного налаштувальника (GTK): фільтрам друку він не потрібен.
+chroot &quot;$ROOT&quot; dpkg -i --force-depends /tmp/canon.deb || true
+PKG=&quot;$(dpkg-deb -f &quot;$DEB&quot; Package)&quot;
+chroot &quot;$ROOT&quot; dpkg -s &quot;$PKG&quot; &gt;/dev/null 2&gt;&amp;1 || die &quot;пакет Canon не розпакувався в $ROOT&quot;
+
+LD=&quot;$(find &quot;$ROOT/usr/lib&quot; &quot;$ROOT/lib&quot; -name &#x27;ld-linux-aarch64.so.1&#x27; -type f 2&gt;/dev/null | head -n1 || true)&quot;
+[ -n &quot;$LD&quot; ] || die &quot;не знайдено 64-бітний завантажувач ld-linux-aarch64.so.1 у $ROOT&quot;
+
+# ---------- файли Canon у систему ----------
+say &quot;Копіюю PPD і файли Canon у систему&quot;
+STAGE=&quot;$(mktemp -d)&quot;
+dpkg-deb -x &quot;$DEB&quot; &quot;$STAGE&quot;
+: &gt; &quot;$LIST.new&quot;
+ELFS=()
+LIBDIRS=()
+while IFS= read -r -d &#x27;&#x27; src; do
+	rel=&quot;${src#&quot;$STAGE&quot;}&quot;
+	dst=&quot;$rel&quot;
+	is_elf=0
+	if [ -f &quot;$src&quot; ] &amp;&amp; [ ! -L &quot;$src&quot; ] &amp;&amp; [ &quot;$(head -c4 &quot;$src&quot; | od -An -c | tr -d &#x27; &#x27;)&quot; = &#x27;177ELF&#x27; ]; then is_elf=1; fi
+	case &quot;$rel&quot; in
+		*.so|*.so.*) LIBDIRS+=(&quot;$ROOT$(dirname &quot;$rel&quot;)&quot;); continue ;; # 64-бітні бібліотеки лишаються в $ROOT
+	esac
+	if [ &quot;$is_elf&quot; = 1 ]; then
+		ELFS+=(&quot;$rel&quot;)
+		continue
+	fi
+	# PPD, дані, налаштування: копіюємо, але не чіпаємо файли, які вже були в системі
+	if [ -e &quot;$dst&quot; ] || [ -L &quot;$dst&quot; ]; then
+		grep -qxF &quot;$dst&quot; &quot;$LIST&quot; 2&gt;/dev/null || continue
+	fi
+	mkdir -p &quot;$(dirname &quot;$dst&quot;)&quot;
+	cp -a &quot;$src&quot; &quot;$dst&quot;
+	echo &quot;$dst&quot; &gt;&gt; &quot;$LIST.new&quot;
+done &lt; &lt;(find &quot;$STAGE&quot; \( -type f -o -type l \) -print0)
+
+# ---------- обгортки для програм Canon ----------
+LIBPATH=&quot;$(printf &#x27;%s\n&#x27; &quot;${LIBDIRS[@]}&quot; &quot;$ROOT/usr/lib/aarch64-linux-gnu&quot; &quot;$ROOT/lib/aarch64-linux-gnu&quot; &quot;$ROOT/usr/lib&quot; | awk &#x27;!s[$0]++&#x27; | paste -sd:)&quot;
+
+missing_any=0
+check_libs() {
+	local out
+	out=&quot;$(&quot;$LD&quot; --library-path &quot;$LIBPATH&quot; --list &quot;$ROOT$1&quot; 2&gt;&amp;1 || true)&quot;
+	if grep -q &#x27;not found&#x27; &lt;&lt;&lt;&quot;$out&quot;; then
+		echo &quot;  $1: бракує:&quot;; grep &#x27;not found&#x27; &lt;&lt;&lt;&quot;$out&quot; | sed &#x27;s/^/    /&#x27;
+		return 1
+	fi
+}
+
+say &quot;Створюю обгортки (${#ELFS[@]} програм)&quot;
+for rel in &quot;${ELFS[@]}&quot;; do
+	check_libs &quot;$rel&quot; || missing_any=1
+done
+
+if [ &quot;$missing_any&quot; = 1 ]; then
+	say &quot;Доставляю бракуючі бібліотеки (може завантажити GTK, ~200 МБ)&quot;
+	chroot &quot;$ROOT&quot; apt-get install -f -y --no-install-recommends
+	missing_any=0
+	for rel in &quot;${ELFS[@]}&quot;; do check_libs &quot;$rel&quot; || missing_any=1; done
+fi
+
+for rel in &quot;${ELFS[@]}&quot;; do
+	if [ -e &quot;$rel&quot; ] &amp;&amp; ! grep -qxF &quot;$rel&quot; &quot;$LIST&quot; 2&gt;/dev/null &amp;&amp; ! grep -q &#x27;canon-arm64&#x27; &quot;$rel&quot; 2&gt;/dev/null; then
+		echo &quot;  пропускаю $rel: такий файл уже є в системі&quot;
+		continue
+	fi
+	mkdir -p &quot;$(dirname &quot;$rel&quot;)&quot;
+	cat &gt; &quot;$rel&quot; &lt;&lt;EOF
+#!/bin/sh
+# canon-arm64: запуск 64-бітної програми Canon на 32-бітній системі
+exec &quot;$LD&quot; --library-path &quot;$LIBPATH&quot; --argv0 &quot;\$0&quot; &quot;$ROOT$rel&quot; &quot;\$@&quot;
+EOF
+	chmod 755 &quot;$rel&quot;
+	echo &quot;$rel&quot; &gt;&gt; &quot;$LIST.new&quot;
+	echo &quot;  $rel&quot;
+done
+
+if [ -f &quot;$LIST&quot; ]; then cat &quot;$LIST&quot; &gt;&gt; &quot;$LIST.new&quot;; fi
+sort -u &quot;$LIST.new&quot; &gt; &quot;$LIST&quot;; rm -f &quot;$LIST.new&quot;
+rm -rf &quot;$STAGE&quot;
+
+[ &quot;$missing_any&quot; = 0 ] || echo &quot;Увага: деяким програмам Canon досі бракує бібліотек (див. вище). Друк може не працювати.&quot;
+
+# ---------- принтер ----------
+say &quot;Перезапускаю CUPS і додаю принтер&quot;
+systemctl restart cups
+sleep 3
+
+PPD=&quot;$(lpinfo -m 2&gt;/dev/null | grep -i canon | grep 6030 | head -n1 | cut -d&#x27; &#x27; -f1 || true)&quot;
+[ -n &quot;$PPD&quot; ] || { lpinfo -m | grep -i canon || true; die &quot;CUPS не бачить драйвер Canon для 6030&quot;; }
+echo &quot;Драйвер: $PPD&quot;
+
+URI=&quot;$(lpinfo -v 2&gt;/dev/null | grep -i &#x27;usb://canon&#x27; | head -n1 | cut -d&#x27; &#x27; -f2 || true)&quot;
+NAME=&quot;$(lpstat -v 2&gt;/dev/null | grep -i &#x27;usb://canon&#x27; | head -n1 | sed -E &#x27;s/^device for ([^:]+):.*/\1/&#x27; || true)&quot;
+NAME=&quot;${NAME:-LBP6030B}&quot;
+
+if [ -n &quot;$URI&quot; ]; then
+	lpadmin -p &quot;$NAME&quot; -m &quot;$PPD&quot; -v &quot;$URI&quot; -E
+else
+	echo &quot;Увага: принтер не видно по USB; перевірте кабель і живлення.&quot;
+	lpstat -p &quot;$NAME&quot; &gt;/dev/null 2&gt;&amp;1 || die &quot;принтер не додано: немає USB-адреси&quot;
+	lpadmin -p &quot;$NAME&quot; -m &quot;$PPD&quot; -E
+fi
+lpadmin -d &quot;$NAME&quot;
+
+say &quot;Готово. Принтер: $NAME&quot;
+echo &quot;Тест:      lp -d $NAME /etc/os-release&quot;
+echo &quot;Якщо не друкує: lpstat -t; sudo journalctl -u cups -n 50 --no-pager&quot;
+CANON_SCRIPT_END</pre>
+<div class="wrap"><footer>Чому так: <code>apt</code> не ставив пакет Canon, бо 32-бітна система не має бібліотек ARM64. Скрипт тримає їх окремо в <code>/opt/canon-arm64</code> і нічого не змінює в системних пакетах. На Raspberry Pi скрипт ще не перевірявся, лише його логіка на імітації. Червоні рядки <code>hpfax … .hplip</code> видають драйвери HP, на Canon вони не впливають.</footer></div>
 </main>
 <script>
 {
 const S=[
-["Повернути стандартні права на папку CUPS","Раніше власника папки змінили на lp:lp. Повертаємо, як було в системі.",
-["sudo chown root:lp /var/spool/cups/tmp && sudo chmod 1770 /var/spool/cups/tmp"]],
-["Перевірити, чи стоїть драйвер Canon","Якщо перший рядок виводу порожній, драйвер не встановлено, і потрібен крок 3. Другий рядок показує, який драйвер зараз прив'язаний до принтера.",
-["dpkg -l | grep -i cnrdrv; grep -i nickname /etc/cups/ppd/LBP6030-6040-6018L.ppd"]],
-["Встановити драйвер Canon для ARM64","Пакет уже лежить у розпакованому архіві в папці ~/canon.",
-["sudo apt install -y ~/canon/linux-UFRIILT-drv-v510-m17n/ARM64/Debian/*_arm64.deb && sudo systemctl restart cups"]],
-["Знайти драйвер Canon у списку CUPS","Має з'явитися рядок зі словом Canon і 6030. Драйвери HP CM6030 не підходять.",
-["lpinfo -m | grep -i canon"],
-"Якщо команда нічого не вивела, зупиніться й надішліть фото екрана."],
-["Прив'язати драйвер Canon до принтера","Команда сама візьме драйвер Canon з попереднього кроку і зробить принтер основним. Після «PPD:» має бути назва файлу.",
-["PPD=\"$(lpinfo -m | grep -i canon | grep 6030 | head -n1 | cut -d' ' -f1)\"; echo \"PPD: $PPD\"",
-"sudo lpadmin -p LBP6030-6040-6018L -m \"${PPD:?драйвер Canon не знайдено}\" -E && sudo lpadmin -d LBP6030-6040-6018L"]],
-["Надрукувати тестову сторінку","Друкуємо на правильну назву принтера.",
+["Зберегти скрипт на Raspberry Pi","Одна команда створює файл ~/canon-ufr2lt-armhf.sh. Скопіюйте весь блок кнопкою, вставте в термінал і натисніть Enter.",
+[document.getElementById('script').textContent]],
+["Запустити встановлення","Скрипт завантажить мінімальну 64-бітну Debian у /opt/canon-arm64 (близько 100 МБ, кілька хвилин), поставить туди драйвер Canon, додасть обгортки для фільтрів і налаштує принтер. Потрібен інтернет.",
+["sudo bash ~/canon-ufr2lt-armhf.sh"],
+"Наприкінці має з'явитися «Готово. Принтер: …». Якщо скрипт зупинився з ПОМИЛКА, надішліть фото екрана."],
+["Надрукувати тестову сторінку","Назву принтера скрипт пише в останніх рядках; найімовірніше, це LBP6030-6040-6018L.",
 ["lp -d LBP6030-6040-6018L /etc/os-release"]],
 ["Якщо сторінка не вийшла","Надішліть фото виводу цих двох команд.",
-["lpstat -t","sudo journalctl -u cups -n 50 --no-pager"]]
+["lpstat -t","sudo journalctl -u cups -n 50 --no-pager"]],
+["Як прибрати все назад","Видаляє /opt/canon-arm64 і файли Canon із системи. Сам принтер у CUPS лишається.",
+["sudo bash ~/canon-ufr2lt-armhf.sh --uninstall"]]
 ];
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const el=document.getElementById('steps');
