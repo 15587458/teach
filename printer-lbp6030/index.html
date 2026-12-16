@@ -301,6 +301,8 @@ const S=[
 ["lpstat -t","sudo journalctl -u cups -n 50 --no-pager"]],
 ["Діагностика, якщо не друкує","Скасовує завислі завдання, друкує тест, чекає 40 секунд і показує, що робили фільтри Canon. Вивід також зберігається у файл ~/canon-diag.txt. Копіюйте лише кнопкою з цієї сторінки: месенджери псують -- і лапки.",
 ["sudo cupsctl --debug-logging && cancel -a; sleep 2; lp -d LBP6030-6040-6018L /etc/os-release; echo \"Чекаю 40 секунд...\"; sleep 40; { lpstat -t; grep -i cupsfilter /etc/cups/ppd/LBP6030-6040-6018L.ppd; sudo grep -aE '\\[Job [0-9]+\\]' /var/log/cups/error_log | grep -aiE 'started|exited|crashed|stopped|signal|error|not found|denied|backend' | tail -40; } 2>&1 | tee ~/canon-diag.txt"]],
+["Діагностика 2: що саме зависло","Показує запущені програми друку (і на чому вони чекають) та докладний журнал поточного завдання. Вивід також зберігається у ~/canon-diag2.txt.",
+["J=\"$(lpstat -o | awk 'NR==1{sub(/.*-/,\"\",$1); print $1}')\"; echo \"Завдання: $J\"; { ps -eo pid,ppid,stat,wchan:22,etime,args | grep -E 'gstoraster|rastertosfp|cnrsdrv|commandfile|pksmncap|cnjbig|backend/usb|ld-linux' | grep -v grep; echo ---; sudo grep -a \"\\[Job $J\\]\" /var/log/cups/error_log | grep -av 'ld.so' | tail -45; } 2>&1 | tee ~/canon-diag2.txt"]],
 ["Як прибрати все назад","Видаляє /opt/canon-arm64 і файли Canon із системи. Сам принтер у CUPS лишається.",
 ["sudo bash ~/canon-ufr2lt-armhf.sh --uninstall"]]
 ];
