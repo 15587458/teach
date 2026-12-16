@@ -189,6 +189,7 @@ done
 
 if [ "$missing_any" = 1 ]; then
 	say "Доставляю бракуючі бібліотеки (може завантажити GTK, ~200 МБ)"
+	chroot "$ROOT" apt-get update
 	chroot "$ROOT" apt-get install -f -y --no-install-recommends
 	missing_any=0
 	for rel in "${ELFS[@]}"; do check_libs "$rel" || missing_any=1; done
