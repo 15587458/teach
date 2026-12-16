@@ -62,9 +62,9 @@ DEB="$(readlink -f "$DEB")"
 say "Пакет Canon: $DEB"
 
 # ---------- інструменти ----------
-say "Встановлюю cups, mmdebstrap і curl"
+say "Встановлюю cups, mmdebstrap, curl і gnupg"
 apt-get update
-apt-get install -y cups mmdebstrap curl
+apt-get install -y cups mmdebstrap curl gnupg
 
 # ---------- 64-бітне середовище ----------
 cleanup() { for m in dev/pts dev proc sys; do umount "$ROOT/$m" 2>/dev/null || true; done; }
@@ -106,6 +106,13 @@ if [ ! -x "$ROOT/usr/bin/apt-get" ]; then
 	if [ -z "$(ls -A "$KEYDIR")" ]; then
 		die "не вдалося отримати ключі Debian. Перевірте інтернет і надішліть фото цього екрана."
 	fi
+	# apt перевіряє підписи від імені користувача _apt: ключі мають бути доступні для читання,
+	# а текстові .asc переводимо в двійкові .gpg.
+	for k in "$KEYDIR"/*.asc; do
+		[ -e "$k" ] || continue
+		gpg --batch --yes --dearmor -o "${k%.asc}.gpg" "$k" && rm -f "$k"
+	done
+	chmod 755 "$KEYDIR"; chmod 644 "$KEYDIR"/*
 	echo "Ключі Debian: $(ls "$KEYDIR" | paste -sd' ')"
 	mmdebstrap --arch=arm64 --variant=apt \
 		--keyring="$KEYDIR" \
