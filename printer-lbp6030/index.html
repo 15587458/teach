@@ -299,6 +299,8 @@ const S=[
 ["lp -d LBP6030-6040-6018L /etc/os-release"]],
 ["Якщо сторінка не вийшла","Надішліть фото виводу цих двох команд.",
 ["lpstat -t","sudo journalctl -u cups -n 50 --no-pager"]],
+["Діагностика, якщо не друкує","Скасовує завислі завдання, друкує тест, чекає 40 секунд і показує, що робили фільтри Canon. Вивід також зберігається у файл ~/canon-diag.txt. Копіюйте лише кнопкою з цієї сторінки: месенджери псують -- і лапки.",
+["sudo cupsctl --debug-logging && cancel -a; sleep 2; lp -d LBP6030-6040-6018L /etc/os-release; echo \"Чекаю 40 секунд...\"; sleep 40; { lpstat -t; grep -i cupsfilter /etc/cups/ppd/LBP6030-6040-6018L.ppd; sudo grep -aE '\\[Job [0-9]+\\]' /var/log/cups/error_log | grep -aiE 'started|exited|crashed|stopped|signal|error|not found|denied|backend' | tail -40; } 2>&1 | tee ~/canon-diag.txt"]],
 ["Як прибрати все назад","Видаляє /opt/canon-arm64 і файли Canon із системи. Сам принтер у CUPS лишається.",
 ["sudo bash ~/canon-ufr2lt-armhf.sh --uninstall"]]
 ];
