@@ -6,8 +6,8 @@
 #   1) створює в /opt/canon-arm64 мінімальну 64-бітну Debian bookworm (лише бібліотеки);
 #   2) ставить туди пакет Canon разом з його залежностями;
 #   3) копіює PPD і файли даних Canon у звичайну систему, щоб їх бачив 32-бітний CUPS;
-#   4) замінює програми Canon у системі на маленькі обгортки, які запускають
-#      64-бітну програму з 64-бітними бібліотеками з /opt/canon-arm64;
+#   4) копіює програми Canon у систему і через patchelf прописує в них 64-бітний
+#      завантажувач і бібліотеки з /opt/canon-arm64;
 #   5) додає принтер у CUPS з драйвером Canon.
 #
 # Запуск:     sudo bash canon-ufr2lt-armhf.sh [шлях до *_arm64.deb]
@@ -62,9 +62,9 @@ DEB="$(readlink -f "$DEB")"
 say "Пакет Canon: $DEB"
 
 # ---------- інструменти ----------
-say "Встановлюю cups, mmdebstrap, curl і gnupg"
+say "Встановлюю cups, mmdebstrap, curl, gnupg і patchelf"
 apt-get update
-apt-get install -y cups mmdebstrap curl gnupg
+apt-get install -y cups mmdebstrap curl gnupg patchelf
 
 # ---------- 64-бітне середовище ----------
 cleanup() { for m in dev/pts dev proc sys; do umount "$ROOT/$m" 2>/dev/null || true; done; }
@@ -144,13 +144,17 @@ dpkg-deb -x "$DEB" "$STAGE"
 : > "$LIST.new"
 ELFS=()
 LIBDIRS=()
+CANONLIBS=()
 while IFS= read -r -d '' src; do
 	rel="${src#"$STAGE"}"
 	dst="$rel"
 	is_elf=0
 	if [ -f "$src" ] && [ ! -L "$src" ] && [ "$(head -c4 "$src" | od -An -c | tr -d ' ')" = '177ELF' ]; then is_elf=1; fi
 	case "$rel" in
-		*.so|*.so.*) LIBDIRS+=("$ROOT$(dirname "$rel")"); continue ;; # 64-бітні бібліотеки лишаються в $ROOT
+		*.so|*.so.*) # 64-бітні бібліотеки лишаються в $ROOT
+			LIBDIRS+=("$ROOT$(dirname "$rel")")
+			if [ "$is_elf" = 1 ]; then CANONLIBS+=("$ROOT$rel"); fi
+			continue ;;
 	esac
 	if [ "$is_elf" = 1 ]; then
 		ELFS+=("$rel")
@@ -165,7 +169,7 @@ while IFS= read -r -d '' src; do
 	echo "$dst" >> "$LIST.new"
 done < <(find "$STAGE" \( -type f -o -type l \) -print0)
 
-# ---------- обгортки для програм Canon ----------
+# ---------- програми Canon: 64-бітний завантажувач і бібліотеки прописуються в самі файли ----------
 LIBPATH="$(printf '%s\n' "${LIBDIRS[@]}" "$ROOT/usr/lib/aarch64-linux-gnu" "$ROOT/lib/aarch64-linux-gnu" "$ROOT/usr/lib" | awk '!s[$0]++' | paste -sd:)"
 
 missing_any=0
@@ -178,7 +182,7 @@ check_libs() {
 	fi
 }
 
-say "Створюю обгортки (${#ELFS[@]} програм)"
+say "Перевіряю бібліотеки (${#ELFS[@]} програм Canon)"
 for rel in "${ELFS[@]}"; do
 	check_libs "$rel" || missing_any=1
 done
@@ -190,18 +194,26 @@ if [ "$missing_any" = 1 ]; then
 	for rel in "${ELFS[@]}"; do check_libs "$rel" || missing_any=1; done
 fi
 
+say "Налаштовую програми Canon (patchelf)"
+# Програма запускається напряму, як звичайна: у файл прописано шлях до 64-бітного
+# завантажувача та бібліотек у $ROOT. Тож /proc/self/exe і шляхи до допоміжних програм
+# такі самі, як після звичайного встановлення.
+for lib in "${CANONLIBS[@]}"; do
+	patchelf --force-rpath --set-rpath "$LIBPATH" "$lib"
+done
 for rel in "${ELFS[@]}"; do
 	if [ -e "$rel" ] && ! grep -qxF "$rel" "$LIST" 2>/dev/null && ! grep -q 'canon-arm64' "$rel" 2>/dev/null; then
 		echo "  пропускаю $rel: такий файл уже є в системі"
 		continue
 	fi
 	mkdir -p "$(dirname "$rel")"
-	cat > "$rel" <<EOF
-#!/bin/sh
-# canon-arm64: запуск 64-бітної програми Canon на 32-бітній системі
-exec "$LD" --library-path "$LIBPATH" --argv0 "\$0" "$ROOT$rel" "\$@"
-EOF
+	rm -f "$rel"
+	cp "$ROOT$rel" "$rel"
+	patchelf --set-interpreter "$LD" --force-rpath --set-rpath "$LIBPATH" "$rel"
 	chmod 755 "$rel"
+	if grep -q 'not found' <<<"$("$LD" --list "$rel" 2>&1 || true)"; then
+		echo "  $rel: бракує бібліотек"; missing_any=1
+	fi
 	echo "$rel" >> "$LIST.new"
 	echo "  $rel"
 done
@@ -214,6 +226,7 @@ rm -rf "$STAGE"
 
 # ---------- принтер ----------
 say "Перезапускаю CUPS і додаю принтер"
+cancel -a 2>/dev/null || true   # завислі тестові завдання
 systemctl restart cups
 sleep 3
 

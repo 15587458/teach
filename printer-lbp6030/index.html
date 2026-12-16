@@ -53,8 +53,8 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule);padding
 #   1) створює в /opt/canon-arm64 мінімальну 64-бітну Debian bookworm (лише бібліотеки);
 #   2) ставить туди пакет Canon разом з його залежностями;
 #   3) копіює PPD і файли даних Canon у звичайну систему, щоб їх бачив 32-бітний CUPS;
-#   4) замінює програми Canon у системі на маленькі обгортки, які запускають
-#      64-бітну програму з 64-бітними бібліотеками з /opt/canon-arm64;
+#   4) копіює програми Canon у систему і через patchelf прописує в них 64-бітний
+#      завантажувач і бібліотеки з /opt/canon-arm64;
 #   5) додає принтер у CUPS з драйвером Canon.
 #
 # Запуск:     sudo bash canon-ufr2lt-armhf.sh [шлях до *_arm64.deb]
@@ -109,9 +109,9 @@ DEB=&quot;$(readlink -f &quot;$DEB&quot;)&quot;
 say &quot;Пакет Canon: $DEB&quot;
 
 # ---------- інструменти ----------
-say &quot;Встановлюю cups, mmdebstrap, curl і gnupg&quot;
+say &quot;Встановлюю cups, mmdebstrap, curl, gnupg і patchelf&quot;
 apt-get update
-apt-get install -y cups mmdebstrap curl gnupg
+apt-get install -y cups mmdebstrap curl gnupg patchelf
 
 # ---------- 64-бітне середовище ----------
 cleanup() { for m in dev/pts dev proc sys; do umount &quot;$ROOT/$m&quot; 2&gt;/dev/null || true; done; }
@@ -191,13 +191,17 @@ dpkg-deb -x &quot;$DEB&quot; &quot;$STAGE&quot;
 : &gt; &quot;$LIST.new&quot;
 ELFS=()
 LIBDIRS=()
+CANONLIBS=()
 while IFS= read -r -d &#x27;&#x27; src; do
 	rel=&quot;${src#&quot;$STAGE&quot;}&quot;
 	dst=&quot;$rel&quot;
 	is_elf=0
 	if [ -f &quot;$src&quot; ] &amp;&amp; [ ! -L &quot;$src&quot; ] &amp;&amp; [ &quot;$(head -c4 &quot;$src&quot; | od -An -c | tr -d &#x27; &#x27;)&quot; = &#x27;177ELF&#x27; ]; then is_elf=1; fi
 	case &quot;$rel&quot; in
-		*.so|*.so.*) LIBDIRS+=(&quot;$ROOT$(dirname &quot;$rel&quot;)&quot;); continue ;; # 64-бітні бібліотеки лишаються в $ROOT
+		*.so|*.so.*) # 64-бітні бібліотеки лишаються в $ROOT
+			LIBDIRS+=(&quot;$ROOT$(dirname &quot;$rel&quot;)&quot;)
+			if [ &quot;$is_elf&quot; = 1 ]; then CANONLIBS+=(&quot;$ROOT$rel&quot;); fi
+			continue ;;
 	esac
 	if [ &quot;$is_elf&quot; = 1 ]; then
 		ELFS+=(&quot;$rel&quot;)
@@ -212,7 +216,7 @@ while IFS= read -r -d &#x27;&#x27; src; do
 	echo &quot;$dst&quot; &gt;&gt; &quot;$LIST.new&quot;
 done &lt; &lt;(find &quot;$STAGE&quot; \( -type f -o -type l \) -print0)
 
-# ---------- обгортки для програм Canon ----------
+# ---------- програми Canon: 64-бітний завантажувач і бібліотеки прописуються в самі файли ----------
 LIBPATH=&quot;$(printf &#x27;%s\n&#x27; &quot;${LIBDIRS[@]}&quot; &quot;$ROOT/usr/lib/aarch64-linux-gnu&quot; &quot;$ROOT/lib/aarch64-linux-gnu&quot; &quot;$ROOT/usr/lib&quot; | awk &#x27;!s[$0]++&#x27; | paste -sd:)&quot;
 
 missing_any=0
@@ -225,7 +229,7 @@ check_libs() {
 	fi
 }
 
-say &quot;Створюю обгортки (${#ELFS[@]} програм)&quot;
+say &quot;Перевіряю бібліотеки (${#ELFS[@]} програм Canon)&quot;
 for rel in &quot;${ELFS[@]}&quot;; do
 	check_libs &quot;$rel&quot; || missing_any=1
 done
@@ -237,18 +241,26 @@ if [ &quot;$missing_any&quot; = 1 ]; then
 	for rel in &quot;${ELFS[@]}&quot;; do check_libs &quot;$rel&quot; || missing_any=1; done
 fi
 
+say &quot;Налаштовую програми Canon (patchelf)&quot;
+# Програма запускається напряму, як звичайна: у файл прописано шлях до 64-бітного
+# завантажувача та бібліотек у $ROOT. Тож /proc/self/exe і шляхи до допоміжних програм
+# такі самі, як після звичайного встановлення.
+for lib in &quot;${CANONLIBS[@]}&quot;; do
+	patchelf --force-rpath --set-rpath &quot;$LIBPATH&quot; &quot;$lib&quot;
+done
 for rel in &quot;${ELFS[@]}&quot;; do
 	if [ -e &quot;$rel&quot; ] &amp;&amp; ! grep -qxF &quot;$rel&quot; &quot;$LIST&quot; 2&gt;/dev/null &amp;&amp; ! grep -q &#x27;canon-arm64&#x27; &quot;$rel&quot; 2&gt;/dev/null; then
 		echo &quot;  пропускаю $rel: такий файл уже є в системі&quot;
 		continue
 	fi
 	mkdir -p &quot;$(dirname &quot;$rel&quot;)&quot;
-	cat &gt; &quot;$rel&quot; &lt;&lt;EOF
-#!/bin/sh
-# canon-arm64: запуск 64-бітної програми Canon на 32-бітній системі
-exec &quot;$LD&quot; --library-path &quot;$LIBPATH&quot; --argv0 &quot;\$0&quot; &quot;$ROOT$rel&quot; &quot;\$@&quot;
-EOF
+	rm -f &quot;$rel&quot;
+	cp &quot;$ROOT$rel&quot; &quot;$rel&quot;
+	patchelf --set-interpreter &quot;$LD&quot; --force-rpath --set-rpath &quot;$LIBPATH&quot; &quot;$rel&quot;
 	chmod 755 &quot;$rel&quot;
+	if grep -q &#x27;not found&#x27; &lt;&lt;&lt;&quot;$(&quot;$LD&quot; --list &quot;$rel&quot; 2&gt;&amp;1 || true)&quot;; then
+		echo &quot;  $rel: бракує бібліотек&quot;; missing_any=1
+	fi
 	echo &quot;$rel&quot; &gt;&gt; &quot;$LIST.new&quot;
 	echo &quot;  $rel&quot;
 done
@@ -261,6 +273,7 @@ rm -rf &quot;$STAGE&quot;
 
 # ---------- принтер ----------
 say &quot;Перезапускаю CUPS і додаю принтер&quot;
+cancel -a 2&gt;/dev/null || true   # завислі тестові завдання
 systemctl restart cups
 sleep 3
 
@@ -292,7 +305,7 @@ CANON_SCRIPT_END</pre>
 const S=[
 ["Зберегти скрипт на Raspberry Pi","Одна команда створює файл ~/canon-ufr2lt-armhf.sh. Скопіюйте весь блок кнопкою, вставте в термінал і натисніть Enter.",
 [document.getElementById('script').textContent]],
-["Запустити встановлення","Скрипт завантажить мінімальну 64-бітну Debian у /opt/canon-arm64 (близько 100 МБ, кілька хвилин), поставить туди драйвер Canon, додасть обгортки для фільтрів і налаштує принтер. Потрібен інтернет.",
+["Запустити встановлення","Скрипт завантажить мінімальну 64-бітну Debian у /opt/canon-arm64 (близько 100 МБ, кілька хвилин), поставить туди драйвер Canon, пропише в програми Canon 64-бітні бібліотеки (patchelf) і налаштує принтер. Повторний запуск безпечний: завислі завдання скасуються, вже завантажене не качається вдруге. Потрібен інтернет.",
 ["sudo bash ~/canon-ufr2lt-armhf.sh"],
 "Наприкінці має з'явитися «Готово. Принтер: …». Якщо скрипт зупинився з ПОМИЛКА, надішліть фото екрана."],
 ["Надрукувати тестову сторінку","Назву принтера скрипт пише в останніх рядках; найімовірніше, це LBP6030-6040-6018L.",
