@@ -145,6 +145,7 @@ dpkg-deb -x "$DEB" "$STAGE"
 ELFS=()
 LIBDIRS=()
 CANONLIBS=()
+SOFILES=()
 while IFS= read -r -d '' src; do
 	rel="${src#"$STAGE"}"
 	dst="$rel"
@@ -154,6 +155,7 @@ while IFS= read -r -d '' src; do
 		*.so|*.so.*) # 64-бітні бібліотеки лишаються в $ROOT
 			LIBDIRS+=("$ROOT$(dirname "$rel")")
 			if [ "$is_elf" = 1 ]; then CANONLIBS+=("$ROOT$rel"); fi
+			SOFILES+=("$rel")
 			continue ;;
 	esac
 	if [ "$is_elf" = 1 ]; then
@@ -202,6 +204,19 @@ say "Налаштовую програми Canon (patchelf)"
 for lib in "${CANONLIBS[@]}"; do
 	patchelf --force-rpath --set-rpath "$LIBPATH" "$lib"
 done
+# Бібліотеки Canon також кладемо за їхніми звичними шляхами: програми Canon
+# підвантажують модулі через dlopen за повним шляхом (/usr/lib/Canon/...).
+for rel in "${SOFILES[@]}"; do
+	if { [ -e "$rel" ] || [ -L "$rel" ]; } && ! grep -qxF "$rel" "$LIST" 2>/dev/null; then
+		echo "  пропускаю $rel: такий файл уже є в системі"
+		continue
+	fi
+	mkdir -p "$(dirname "$rel")"
+	rm -f "$rel"
+	cp -a "$ROOT$rel" "$rel"
+	echo "$rel" >> "$LIST.new"
+done
+echo "  бібліотек Canon у системі: ${#SOFILES[@]}"
 for rel in "${ELFS[@]}"; do
 	if [ -e "$rel" ] && ! grep -qxF "$rel" "$LIST" 2>/dev/null && ! grep -q 'canon-arm64' "$rel" 2>/dev/null; then
 		echo "  пропускаю $rel: такий файл уже є в системі"
