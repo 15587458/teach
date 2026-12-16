@@ -66,6 +66,7 @@ LIST=&quot;$ROOT/.host-files&quot;
 SUITE=bookworm
 MIRROR=http://deb.debian.org/debian
 
+fetch() { curl -fsSL --retry 3 -o &quot;$2&quot; &quot;$1&quot; 2&gt;/dev/null || wget -q -O &quot;$2&quot; &quot;$1&quot;; }
 say() { printf &#x27;\n==&gt; %s\n&#x27; &quot;$*&quot;; }
 die() { printf &#x27;\nПОМИЛКА: %s\n&#x27; &quot;$*&quot; &gt;&amp;2; exit 1; }
 
@@ -108,9 +109,9 @@ DEB=&quot;$(readlink -f &quot;$DEB&quot;)&quot;
 say &quot;Пакет Canon: $DEB&quot;
 
 # ---------- інструменти ----------
-say &quot;Встановлюю cups, mmdebstrap і ключі Debian&quot;
+say &quot;Встановлюю cups, mmdebstrap і curl&quot;
 apt-get update
-apt-get install -y cups mmdebstrap debian-archive-keyring
+apt-get install -y cups mmdebstrap curl
 
 # ---------- 64-бітне середовище ----------
 cleanup() { for m in dev/pts dev proc sys; do umount &quot;$ROOT/$m&quot; 2&gt;/dev/null || true; done; }
@@ -129,8 +130,28 @@ if [ ! -x &quot;$ROOT/usr/bin/apt-get&quot; ]; then
 	done &lt; &lt;({ dpkg -L debian-archive-keyring 2&gt;/dev/null || true; find /usr/share/keyrings /etc/apt/trusted.gpg.d -maxdepth 1 2&gt;/dev/null || true; } \
 		| grep -E &#x27;/debian-archive[^/]*\.(gpg|pgp|asc)$&#x27; | grep -v removed | sort -u | while IFS= read -r f; do [ -s &quot;$f&quot; ] &amp;&amp; echo &quot;$f&quot;; done)
 	if [ -z &quot;$(ls -A &quot;$KEYDIR&quot;)&quot; ]; then
-		dpkg -L debian-archive-keyring 2&gt;/dev/null || true
-		die &quot;не знайдено ключів Debian (пакет debian-archive-keyring). Надішліть фото цього екрана.&quot;
+		# Raspbian підміняє debian-archive-keyring своїм пакетом, тож беремо ключі з сайту Debian (HTTPS).
+		echo &quot;Ключів Debian у системі немає, завантажую з ftp-master.debian.org&quot;
+		for k in archive-key-12 archive-key-12-security release-12 archive-key-11; do
+			fetch &quot;https://ftp-master.debian.org/keys/$k.asc&quot; &quot;$KEYDIR/$k.asc&quot; || rm -f &quot;$KEYDIR/$k.asc&quot;
+		done
+	fi
+	if [ -z &quot;$(ls -A &quot;$KEYDIR&quot;)&quot; ]; then
+		echo &quot;Пробую пакет debian-archive-keyring з deb.debian.org&quot;
+		PKGS=&quot;$(mktemp)&quot;
+		if fetch &quot;https://deb.debian.org/debian/dists/$SUITE/main/binary-all/Packages.gz&quot; &quot;$PKGS.gz&quot;; then
+			KF=&quot;$(gzip -dc &quot;$PKGS.gz&quot; | awk &#x27;/^Package: debian-archive-keyring$/{p=1} p&amp;&amp;/^Filename:/{print $2; exit}&#x27;)&quot;
+			if [ -n &quot;$KF&quot; ] &amp;&amp; fetch &quot;https://deb.debian.org/debian/$KF&quot; &quot;$PKGS.deb&quot;; then
+				KX=&quot;$(mktemp -d)&quot;; dpkg-deb -x &quot;$PKGS.deb&quot; &quot;$KX&quot;
+				find &quot;$KX&quot; -name &#x27;debian-archive-*.gpg&#x27; ! -name &#x27;*removed*&#x27; -exec cp {} &quot;$KEYDIR/&quot; \;
+				find &quot;$KX&quot; -name &#x27;debian-archive-*.pgp&#x27; ! -name &#x27;*removed*&#x27; | while IFS= read -r f; do cp &quot;$f&quot; &quot;$KEYDIR/$(basename &quot;$f&quot; .pgp).gpg&quot;; done
+				rm -rf &quot;$KX&quot;
+			fi
+		fi
+		rm -f &quot;$PKGS&quot; &quot;$PKGS.gz&quot; &quot;$PKGS.deb&quot;
+	fi
+	if [ -z &quot;$(ls -A &quot;$KEYDIR&quot;)&quot; ]; then
+		die &quot;не вдалося отримати ключі Debian. Перевірте інтернет і надішліть фото цього екрана.&quot;
 	fi
 	echo &quot;Ключі Debian: $(ls &quot;$KEYDIR&quot; | paste -sd&#x27; &#x27;)&quot;
 	mmdebstrap --arch=arm64 --variant=apt \
