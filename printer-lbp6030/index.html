@@ -119,9 +119,23 @@ trap cleanup EXIT
 if [ ! -x &quot;$ROOT/usr/bin/apt-get&quot; ]; then
 	say &quot;Створюю 64-бітне середовище в $ROOT (завантаження ~100 МБ, кілька хвилин)&quot;
 	rm -rf --one-file-system -- &quot;$ROOT&quot;
+	# Ключі Debian: на різних системах лежать як .gpg, .pgp або .asc і в різних папках.
+	KEYDIR=&quot;$(mktemp -d)&quot;
+	while IFS= read -r k; do
+		case &quot;$k&quot; in
+			*.pgp) cp &quot;$k&quot; &quot;$KEYDIR/$(basename &quot;$k&quot; .pgp).gpg&quot; ;;
+			*) cp &quot;$k&quot; &quot;$KEYDIR/&quot; ;;
+		esac
+	done &lt; &lt;({ dpkg -L debian-archive-keyring 2&gt;/dev/null || true; find /usr/share/keyrings /etc/apt/trusted.gpg.d -maxdepth 1 2&gt;/dev/null || true; } \
+		| grep -E &#x27;/debian-archive[^/]*\.(gpg|pgp|asc)$&#x27; | grep -v removed | sort -u | while IFS= read -r f; do [ -s &quot;$f&quot; ] &amp;&amp; echo &quot;$f&quot;; done)
+	if [ -z &quot;$(ls -A &quot;$KEYDIR&quot;)&quot; ]; then
+		dpkg -L debian-archive-keyring 2&gt;/dev/null || true
+		die &quot;не знайдено ключів Debian (пакет debian-archive-keyring). Надішліть фото цього екрана.&quot;
+	fi
+	echo &quot;Ключі Debian: $(ls &quot;$KEYDIR&quot; | paste -sd&#x27; &#x27;)&quot;
 	mmdebstrap --arch=arm64 --variant=apt \
-		--keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
-		--include=ca-certificates,libcups2,libcupsimage2,libjbig0 \
+		--keyring=&quot;$KEYDIR&quot; \
+		--include=ca-certificates,debian-archive-keyring,libcups2,libcupsimage2,libjbig0 \
 		&quot;$SUITE&quot; &quot;$ROOT&quot; &quot;$MIRROR&quot;
 fi
 
